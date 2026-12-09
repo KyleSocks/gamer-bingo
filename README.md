@@ -36,9 +36,23 @@ NEW_GAME_INCENTIVES.md: brainstorm on scoring/board mechanics to get players int
 
 ### Board
 
-A standalone HTML bingo board was built (per-game color themes, click to complete, bingo detection,
-game filter toggles, bonus challenges). It was never saved to the project knowledge base, so it's
-LOST unless a copy exists in an old chat download. Rebuilding it is the top remaining task.
+board/Game_Racing_Bingo.html: standalone page (open in a browser). 5x5 board with free center,
+"New Board" reshuffle, per-game color themes, game filter toggles, bingo detection, task detail
+modal, and a Bonus Challenges list (24 marathon tasks).
+
+It holds 185 tasks across 38 games, MORE than the racing-tasks/ docs: only the 11 games with
+task files (~74 tasks) trace back to a doc. The other ~111 tasks (Hollow Knight, Hades, Minecraft,
+Portal 2, Skyrim, Terraria, Tears of the Kingdom, Scarlet/Violet, Fire Emblem, Halo, Animal
+Crossing, Diablo IV, Fallout 4, AoM, Catan, Chess, Dig Dug, Sonic, Sims 4, Monkey Island,
+ToonTown, PEAK, Megabonk) came from an earlier "validated file" and live ONLY in the board's
+ALL_TASKS array. Treat the board as their source until task docs exist.
+
+Known issues in the board:
+- The legend is backwards: clicking a cell opens details, clicking the task NAME marks it done.
+- Task/research mismatches: Fire Emblem tasks are for Three Houses but the research doc is
+  The Sacred Stones; Sonic tasks are Sonic 1 zones but the research doc focuses on Frontiers;
+  Chess has tasks but no research doc.
+- Board state isn't saved (refresh = new board), and it loads Google Fonts from the web.
 
 ## 3. Rules (from task-design-principles)
 
@@ -58,12 +72,14 @@ Large markdown files: write with Python and unicode escapes for emoji (heredocs 
 
 ## 5. Remaining plans
 
-1. Rebuild the HTML bingo board from racing-tasks/ (and check old downloads for the original).
-   Consider adding release_date / genre / cost_tier fields per game for the incentive ideas.
-2. Write racing-task files for the 23 research-only games. Audit each research doc against the
-   current game-research template first (timing overview, dependency graph, sequence breaks,
-   accessibility tiers); many predate the series/timing requirements. Easy next picks for
-   short sessions: Portal, Dig Dug, Sonic, Monkey Island, Hollow Knight.
-3. Board games/party games (Catan, PEAK) and sandbox games (Minecraft, Terraria, The Sims,
-   Animal Crossing) need the adapted task frameworks before tasks.
-4. Keep evolving cross-gen / cross-game patterns as series are added.
+1. Write racing-task docs for the games whose tasks exist only in the board, starting from the
+   board's tasks + each research doc, and re-validate them against the current rules (full
+   prereq chains, 4-hour cap, no RNG/online dependence). Fix the Fire Emblem / Sonic / Chess
+   mismatches while doing it.
+2. Then make the board read from the docs (or generate ALL_TASKS from racing-tasks/) so the
+   two can't drift apart again.
+3. Board fixes: correct the legend, save progress in the browser, optional shareable seed so
+   every racer gets the same board. Incentive ideas in NEW_GAME_INCENTIVES.md need
+   release_date / genre / cost_tier fields per game.
+4. Audit older research docs against the current template before generating tasks from them.
+5. Keep evolving cross-gen / cross-game patterns as series are added.

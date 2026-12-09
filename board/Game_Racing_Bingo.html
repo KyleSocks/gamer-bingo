@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Game Racing Bingo</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    
+    body {
+      min-height: 100vh;
+      padding: 1rem;
+      font-family: 'Rajdhani', sans-serif;
+      background: linear-gradient(135deg, #0f0f1a 0%, #1a1a2e 50%, #16213e 100%);
+      color: #e8e8e8;
+    }
+    
+    .container { max-width: 1000px; margin: 0 auto; }
+    
+    header {
+      text-align: center;
+      margin-bottom: 1.5rem;
+    }
+    
+    h1 {
+      font-family: 'Orbitron', sans-serif;
+      font-size: clamp(1.5rem, 5vw, 2.5rem);
+      font-weight: 900;
+      background: linear-gradient(90deg, #00d4ff, #a855f7, #ec4899);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 0.5rem;
+    }
+    
+    .subtitle {
+      color: #9ca3af;
+      font-size: 0.9rem;
+    }
+    
+    .stats-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+    
+    .stat-badge {
+      background: rgba(55, 65, 81, 0.5);
+      padding: 0.5rem 1rem;
+      border-radius: 0.5rem;
+      border: 1px solid #374151;
+      font-size: 0.85rem;
+    }
+    
+    .stat-badge span { color: #00d4ff; font-weight: 700; }
+    
+    .bingo-alert {
+      background: linear-gradient(90deg, #f59e0b, #ef4444);
+      padding: 0.5rem 1rem;
+      border-radius: 0.5rem;
+      color: white;
+      font-weight: 700;
+      animation: pulse 1s infinite;
+    }
+    
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+    }
+    
+    .btn {
+      padding: 0.5rem 1rem;
+      border-radius: 0.5rem;
+      border: none;
+      cursor: pointer;
+      font-family: inherit;
+      font-weight: 600;
+      font-size: 0.85rem;
+      transition: all 0.2s;
+    }
+    
+    .btn-primary { background: #7c3aed; color: white; }
+    .btn-primary:hover { background: #6d28d9; }
+    .btn-secondary { background: #374151; color: white; }
+    .btn-secondary:hover { background: #4b5563; }
+    
+    .filters {
+      background: rgba(55, 65, 81, 0.5);
+      border-radius: 0.75rem;
+      padding: 1rem;
+      margin-bottom: 1rem;
+      border: 1px solid #374151;
+    }
+    
+    .filters h3 {
+      color: white;
+      font-size: 0.9rem;
+      margin-bottom: 0.75rem;
+    }
+    
+    .filter-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      max-height: 150px;
+      overflow-y: auto;
+    }
+    
+    .filter-tag {
+      font-size: 0.7rem;
+      padding: 0.25rem 0.5rem;
+      border-radius: 0.25rem;
+      cursor: pointer;
+      border: 1px solid;
+      transition: all 0.2s;
+    }
+    
+    .filter-tag.excluded {
+      background: #374151 !important;
+      color: #6b7280 !important;
+      text-decoration: line-through;
+      border-color: #4b5563 !important;
+    }
+    
+    .bingo-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 0.5rem;
+      margin-bottom: 1.5rem;
+    }
+    
+    .cell {
+      aspect-ratio: 1;
+      min-height: 100px;
+      border-radius: 0.5rem;
+      padding: 0.5rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      border: 2px solid;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .cell:hover { transform: scale(1.02); }
+    
+    .cell.completed {
+      opacity: 0.7;
+    }
+    
+    .cell.completed::after {
+      content: '✓';
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 3rem;
+      background: rgba(0,0,0,0.4);
+      color: #4ade80;
+    }
+    
+    .cell-game {
+      font-size: 0.6rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      opacity: 0.8;
+    }
+    
+    .cell-name {
+      font-size: 0.75rem;
+      font-weight: 600;
+      line-height: 1.2;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    
+    .cell-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      font-size: 0.65rem;
+    }
+    
+    .cell-diff { opacity: 0.9; }
+    .cell-time {
+      background: rgba(0,0,0,0.3);
+      padding: 0.1rem 0.3rem;
+      border-radius: 0.2rem;
+    }
+    
+    .free-space {
+      background: linear-gradient(135deg, #f59e0b, #ef4444) !important;
+      border-color: #fbbf24 !important;
+      color: white !important;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+    
+    .free-space-content {
+      text-align: center;
+    }
+    
+    .free-space-icon { font-size: 1.5rem; }
+    .free-space-text {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      font-weight: 700;
+    }
+    
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      z-index: 100;
+    }
+    
+    .hidden { display: none !important; }
+    .modal.hidden { display: none; }
+    
+    .modal-content {
+      max-width: 400px;
+      width: 100%;
+      border-radius: 0.75rem;
+      padding: 1.5rem;
+      border: 2px solid;
+    }
+    
+    .modal-game {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 0.5rem;
+    }
+    
+    .modal-name {
+      font-size: 1.25rem;
+      font-weight: 700;
+      margin-bottom: 0.75rem;
+    }
+    
+    .modal-desc {
+      font-size: 0.9rem;
+      line-height: 1.5;
+      opacity: 0.9;
+      margin-bottom: 1rem;
+    }
+    
+    .modal-stats {
+      display: flex;
+      justify-content: space-between;
+      padding-top: 0.75rem;
+      border-top: 1px solid rgba(255,255,255,0.2);
+      margin-bottom: 1rem;
+    }
+    
+    .modal-stat-label {
+      font-size: 0.7rem;
+      opacity: 0.7;
+    }
+    
+    .legend {
+      text-align: center;
+      color: #6b7280;
+      font-size: 0.75rem;
+      margin-bottom: 1rem;
+    }
+    
+    .bonus-section {
+      background: linear-gradient(90deg, rgba(127,29,29,0.3), rgba(154,52,18,0.3));
+      border-radius: 0.75rem;
+      padding: 1rem;
+      border: 1px solid rgba(239,68,68,0.3);
+    }
+    
+    .bonus-title {
+      font-family: 'Orbitron', sans-serif;
+      color: #f87171;
+      font-size: 0.9rem;
+      font-weight: 700;
+      margin-bottom: 0.5rem;
+    }
+    
+    .bonus-task {
+      font-size: 0.85rem;
+      color: #d1d5db;
+      margin-bottom: 0.25rem;
+    }
+    
+    .bonus-task strong { color: #fbbf24; }
+
+    @media (max-width: 600px) {
+      .bingo-grid { gap: 0.25rem; }
+      .cell { min-height: 70px; padding: 0.25rem; }
+      .cell-name { font-size: 0.6rem; -webkit-line-clamp: 2; }
+      .cell-game, .cell-meta { font-size: 0.5rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🎮 GAME RACING BINGO</h1>
+      <p class="subtitle"><span id="taskCount">0</span> validated tasks from <span id="gameCount">0</span> games • Fresh save racing challenges</p>
+    </header>
+    
+    <div class="stats-bar">
+      <div class="stat-badge">Completed: <span id="completedCount">0</span>/24</div>
+      <div class="bingo-alert hidden" id="bingoAlert">🎉 BINGO! 🎉</div>
+      <button class="btn btn-primary" onclick="regenerateBoard()">🎲 New Board</button>
+      <button class="btn btn-secondary" onclick="toggleFilters()">⚙️ Filters <span id="filterCount"></span></button>
+    </div>
+    
+    <div class="filters hidden" id="filtersPanel">
+      <h3>Toggle Games (<span id="activeGameCount">0</span> active)</h3>
+      <div class="filter-tags" id="filterTags"></div>
+      <button class="btn btn-primary" style="margin-top: 0.75rem;" onclick="regenerateBoard()">Apply & Regenerate →</button>
+    </div>
+    
+    <div class="bingo-grid" id="bingoGrid"></div>
+    
+    <div class="legend">
+      Click cells to mark complete • Click cell name to view details • Difficulty: ☆ Easy → ★★★★ Very Hard
+    </div>
+    
+    <div class="bonus-section">
+      <div class="bonus-title">🔥 BONUS CHALLENGES (D5/T5 - Marathon Mode)</div>
+      <div id="bonusTasks"></div>
+    </div>
+  </div>
+  
+  <div class="modal hidden" id="modal" onclick="closeModal()">
+    <div class="modal-content" id="modalContent" onclick="event.stopPropagation()"></div>
+  </div>
+
+<script>
+// Game color schemes
+const GAME_COLORS = {
+  'Hollow Knight': { bg: '#1a1a2e', accent: '#00d4ff', text: '#e8e8e8' },
+  'Hades': { bg: '#2d1b1b', accent: '#ff6b35', text: '#f5e6d3' },
+  'Dark Souls': { bg: '#1f1f1f', accent: '#c9a227', text: '#d4d4d4' },
+  'Minecraft': { bg: '#2d4a2e', accent: '#8bc34a', text: '#e8ffe8' },
+  'Portal 2': { bg: '#1a2744', accent: '#00bcd4', text: '#e3f2fd' },
+  'The Witcher 3': { bg: '#2a2a35', accent: '#cd7f32', text: '#f0f0f0' },
+  'Skyrim': { bg: '#252836', accent: '#87ceeb', text: '#d3d3d3' },
+  'Terraria': { bg: '#1e3a1e', accent: '#7cfc00', text: '#f0fff0' },
+  'Tears of the Kingdom': { bg: '#1a3a1a', accent: '#ffd700', text: '#f5f5dc' },
+  'Tunic': { bg: '#2e1a2e', accent: '#ff69b4', text: '#ffe4e1' },
+  "Baldur's Gate 3": { bg: '#2a1f2e', accent: '#9c27b0', text: '#e1bee7' },
+  'Pokémon Scarlet/Violet': { bg: '#3d1a3d', accent: '#e91e63', text: '#fce4ec' },
+  'Super Mario 64': { bg: '#1a1a4a', accent: '#ff0000', text: '#fff8dc' },
+  'Fire Emblem: Three Houses': { bg: '#1f2d3d', accent: '#2196f3', text: '#e3f2fd' },
+  'Old School RuneScape': { bg: '#2d2d1f', accent: '#ffeb3b', text: '#fffde7' },
+  'Halo Infinite': { bg: '#0d2b2b', accent: '#00e676', text: '#e0f7fa' },
+  'Animal Crossing: New Horizons': { bg: '#1b4332', accent: '#4caf50', text: '#d8f3dc' },
+  'Diablo IV': { bg: '#1a0a0a', accent: '#b71c1c', text: '#ffcdd2' },
+  'Fallout 4': { bg: '#1a2e1a', accent: '#76ff03', text: '#c5e1a5' },
+  'Age of Mythology': { bg: '#2e3b44', accent: '#ffc107', text: '#fff8e1' },
+  'Catan': { bg: '#3e2723', accent: '#ff9800', text: '#ffe0b2' },
+  'Chess': { bg: '#212121', accent: '#f5f5f5', text: '#e0e0e0' },
+  'Dig Dug': { bg: '#1a237e', accent: '#ffeb3b', text: '#e8eaf6' },
+  'Sonic the Hedgehog': { bg: '#0d47a1', accent: '#ffc107', text: '#bbdefb' },
+  'The Sims 4': { bg: '#1b5e20', accent: '#69f0ae', text: '#c8e6c9' },
+  'Monkey Island': { bg: '#1a3a3a', accent: '#00bfa5', text: '#e0f2f1' },
+  'ToonTown Rewritten': { bg: '#4a2c00', accent: '#7c4dff', text: '#fff3e0' },
+  'PEAK': { bg: '#263238', accent: '#4fc3f7', text: '#eceff1' },
+  'Megabonk': { bg: '#311b92', accent: '#ff1744', text: '#ede7f6' },
+  'Dragon Warrior Monsters': { bg: '#1a472a', accent: '#4db6ac', text: '#e0f2f1' },
+  'Dragon Warrior Monsters 2': { bg: '#0d3b3b', accent: '#26c6da', text: '#e0f7fa' },
+  'OSRS': { bg: '#2d2d1f', accent: '#ffeb3b', text: '#fffde7' },
+  "Pok\u00e9mon (Any Gen 1-4/9)": { bg: '#2b1d3d', accent: '#ffcb05', text: '#fff8e1' },
+  "Pok\u00e9mon Red/Blue/Yellow": { bg: '#3b0d0d', accent: '#ff3b30', text: '#ffe5e5' },
+  "Pok\u00e9mon Gold/Silver/Crystal": { bg: '#2e2a12', accent: '#d4af37', text: '#fff8dc' },
+  "Pok\u00e9mon Ruby/Sapphire/Emerald": { bg: '#0d2e3b', accent: '#4fc3f7', text: '#e1f5fe' },
+  "Pok\u00e9mon Diamond/Pearl/Platinum": { bg: '#1a1f3d', accent: '#90caf9', text: '#e8eaf6' },
+  "Stardew Valley": { bg: '#2d3b1f', accent: '#f4c542', text: '#fdf6e3' },
+  "World of Warcraft": { bg: '#1a1408', accent: '#f8b700', text: '#f5e6c8' },
+};
+
+const DIFF_ICONS = { 1: '☆', 2: '★', 3: '★★', 4: '★★★', 5: '★★★★' };
+const TIME_LABELS = { 1: '~30m', 2: '~1h', 3: '~2h', 4: '~3h', 5: '~4h' };
+
+// ALL VALIDATED TASKS - Combined from uploaded file + project racing task files
+const ALL_TASKS = [
+  // ===== FROM PROJECT: Baldur's Gate 3 Racing Tasks =====
+  { id: 'bg3_r1', game: "Baldur's Gate 3", name: 'Everburn Blade', desc: 'Requires turning Cambion hostile to Zhalk, then burst Zhalk before crash timer. Tight DPS check. Everburn Blade must be in inventory.', difficulty: 3, time: 1 },
+  { id: 'bg3_r2', game: "Baldur's Gate 3", name: 'Beach Sweep', desc: 'Recruit all 4 beach companions (Shadowheart, Astarion, Gale, Lae\'zel) and have them in camp. Optimal order matters.', difficulty: 2, time: 2 },
+  { id: 'bg3_r3', game: "Baldur's Gate 3", name: "Spider's End", desc: 'Kill the Phase Spider Matriarch in Whispering Depths. Enter via Blighted Village well. Burn webs, manage spider adds, burst Matriarch.', difficulty: 3, time: 2 },
+  { id: 'bg3_r4', game: "Baldur's Gate 3", name: 'Dark Knowledge', desc: 'Acquire Necromancy of Thay book in Blighted Village cellar. Requires finding the key or lockpicking. Book is trapped.', difficulty: 2, time: 2 },
+  { id: 'bg3_r5', game: "Baldur's Gate 3", name: 'First Blood', desc: 'Kill one Goblin Leader (Gut, Ragzlin, OR Minthara). Priestess Gut is fastest — lure to chapel, isolate, burst.', difficulty: 3, time: 3 },
+  { id: 'bg3_r6', game: "Baldur's Gate 3", name: 'Full Party', desc: 'Recruit both Wyll AND Karlach. Grove for Wyll, then Risen Road for Karlach. Handle Paladins of Tyr encounter.', difficulty: 3, time: 3 },
+  { id: 'bg3_r7', game: "Baldur's Gate 3", name: 'Grove Saved', desc: 'Kill all 3 Goblin Leaders and trigger Grove Celebration. Kill order: Gut→Ragzlin→Minthara minimizes backtracking.', difficulty: 4, time: 4 },
+  { id: 'bg3_r8', game: "Baldur's Gate 3", name: 'Hag Slayer', desc: 'Kill Auntie Ethel and free Mayrina. Navigate Teahouse→Lair. Ethel has clone phase — know the tell.', difficulty: 4, time: 4 },
+  { id: 'bg3_r9', game: "Baldur's Gate 3", name: 'Into the Dark', desc: 'Enter the Underdark (area title appears). Four entry points available: Whispering Depths, Zhentarim, Goblin Camp pit, Hag exit.', difficulty: 3, time: 3 },
+  { id: 'bg3_r10', game: "Baldur's Gate 3", name: 'Forge Master', desc: 'Craft one Adamantine item at the Grymforge. Requires Underdark navigation + defeating Grym + activating Forge.', difficulty: 4, time: 5 },
+
+  // ===== FROM PROJECT: Dark Souls Racing Tasks =====
+  { id: 'ds_r1', game: 'Dark Souls', name: 'Ring the First Bell', desc: 'Defeat Bell Gargoyles. Standard path: Asylum → Burg → Parish → Gargoyles. Consider Gold Pine Resin for lightning weakness.', difficulty: 3, time: 2 },
+  { id: 'ds_r2', game: 'Dark Souls', name: 'Stray Demon Rematch', desc: 'Return to Northern Undead Asylum and defeat Stray Demon. Break the floor in starting room. Stick to its backside.', difficulty: 3, time: 2 },
+  { id: 'ds_r3', game: 'Dark Souls', name: 'Slay the Great Wolf', desc: 'Defeat Great Grey Wolf Sif. Master Key → Havel\'s Tower → Basin → Garden route is fastest. Very readable boss.', difficulty: 2, time: 2 },
+  { id: 'ds_r4', game: 'Dark Souls', name: 'Both Bells Rung', desc: 'Ring both bells to open Sen\'s Fortress. Optimal: Master Key → Blighttown back → Quelaag first, then Gargoyles.', difficulty: 3, time: 3 },
+  { id: 'ds_r5', game: 'Dark Souls', name: 'Sen\'s Survivor', desc: 'Reach Anor Londo by clearing Sen\'s Fortress and defeating Iron Golem. Navigate trap gauntlet.', difficulty: 4, time: 4 },
+  { id: 'ds_r6', game: 'Dark Souls', name: 'Ornstein & Smough', desc: 'Defeat O&S and acquire the Lordvessel. Major skill check. Choose kill order based on desired soul.', difficulty: 5, time: 4 },
+  { id: 'ds_r7', game: 'Dark Souls', name: 'Four Kings', desc: 'Defeat the Four Kings in the Abyss. Requires Covenant of Artorias ring from Sif. DPS race boss.', difficulty: 4, time: 4 },
+  { id: 'ds_r8', game: 'Dark Souls', name: 'Seath the Scaleless', desc: 'Defeat Seath in Crystal Cave. Navigate invisible walkways. First encounter is scripted death.', difficulty: 3, time: 4 },
+  { id: 'ds_r9', game: 'Dark Souls', name: 'Link the First Flame', desc: 'Complete the game. All four Lord Souls → Kiln of the First Flame → defeat Gwyn. Gwyn can be parried.', difficulty: 4, time: 5 },
+
+  // ===== FROM PROJECT: Super Mario 64 Racing Tasks =====
+  { id: 'sm64_r1', game: 'Super Mario 64', name: 'Basement Blitz', desc: 'Collect 15+ Stars and defeat Bowser 1 to open basement. Forces routing decisions beyond minimum 8 stars.', difficulty: 2, time: 2 },
+  { id: 'sm64_r2', game: 'Super Mario 64', name: 'Cap Collector', desc: 'Activate all 3 Cap switches (Wing, Metal, Vanish). Requires Bowser 1, Hazy Maze Cave navigation, moat drain.', difficulty: 2, time: 2 },
+  { id: 'sm64_r3', game: 'Super Mario 64', name: 'Main Floor Master', desc: 'Collect all 35 stars from Courses 1-5 (Bob-omb Battlefield through Big Boo\'s Haunt). Includes 100-coin stars.', difficulty: 3, time: 3 },
+  { id: 'sm64_r4', game: 'Super Mario 64', name: 'Upper Floor Unlocked', desc: 'Collect 30+ stars and defeat Bowser 2 to unlock upper floors. Bowser 2\'s smaller arena is more dangerous.', difficulty: 3, time: 3 },
+  { id: 'sm64_r5', game: 'Super Mario 64', name: 'Beat the Game', desc: 'Collect 70 stars and defeat Bowser 3 in final battle. Route which 70 stars are fastest.', difficulty: 3, time: 4 },
+  { id: 'sm64_r6', game: 'Super Mario 64', name: '16-Star Express (BLJ)', desc: 'Beat the game with only 16 stars using Backwards Long Jump. N64/VC/Emulator only — patched in 3D All-Stars.', difficulty: 4, time: 2 },
+  { id: 'sm64_r7', game: 'Super Mario 64', name: 'Tick Tock Torture', desc: 'Collect all 7 stars in Tick Tock Clock. Precision platforming on moving gears. Clock speed manipulation.', difficulty: 4, time: 3 },
+  { id: 'sm64_r8', game: 'Super Mario 64', name: 'Rainbow Ride Gauntlet', desc: 'Collect all 7 stars in Rainbow Ride. Slow carpet rides, long traversals. 100-coin star is brutal.', difficulty: 4, time: 4 },
+
+  // ===== FROM PROJECT: Tunic Racing Tasks =====
+  { id: 'tunic_r1', game: 'Tunic', name: 'Two Bells, Two Bosses', desc: 'Defeat Guard Captain (East Bell) and Garden Knight (West Bell). Both bells must ring. Tests combat fundamentals.', difficulty: 2, time: 2 },
+  { id: 'tunic_r2', game: 'Tunic', name: 'Manual Collector (20 Pages)', desc: 'Collect 20 of 56 manual pages using only starting equipment. Focus on Overworld, East Forest, West Garden.', difficulty: 2, time: 3 },
+  { id: 'tunic_r3', game: 'Tunic', name: 'Fully Equipped', desc: 'Acquire all three traversal abilities: Lantern, Magic Orb, and Laurels. Pure progression race.', difficulty: 3, time: 4 },
+  { id: 'tunic_r4', game: 'Tunic', name: 'Slay the Machine', desc: 'Defeat Siege Engine in Eastern Vault Fortress and claim Red Key. Multi-phase mechanical spider boss.', difficulty: 3, time: 4 },
+  { id: 'tunic_r5', game: 'Tunic', name: 'Chase Every Fairy', desc: 'Find and deposit all 20 Fairies. ~8 accessible early; remaining 12 require Magic Orb and Laurels.', difficulty: 2, time: 5 },
+  { id: 'tunic_r6', game: 'Tunic', name: 'Fortify the Fox', desc: 'Fully upgrade Health stat through all 6 Effigy levels at Fox Shrines. Find offerings and Gold.', difficulty: 2, time: 3 },
+  { id: 'tunic_r7', game: 'Tunic', name: 'The Coin Hunter', desc: 'Find and deposit 10 of 15 Gold Coins into Wells. Most require Magic Orb and Laurels.', difficulty: 3, time: 5 },
+  { id: 'tunic_r8', game: 'Tunic', name: 'Naked Steel', desc: 'Defeat Guard Captain, Garden Knight, and claim Lantern — without ever equipping Shield. Dodge-only run.', difficulty: 4, time: 3 },
+
+  // ===== FROM PROJECT: Dragon Warrior Monsters Racing Tasks =====
+  { id: 'dwm_r1', game: 'Dragon Warrior Monsters', name: 'Win F-Class Arena', desc: 'Clear intro gates, win G-Class then F-Class. Breeding unlocks after F-Class victory.', difficulty: 2, time: 2 },
+  { id: 'dwm_r2', game: 'Dragon Warrior Monsters', name: 'Gate of Bewilder Deathless', desc: 'Complete Gate of Bewilder with no KOs. FaceTree uses Curse. Randomized floors add pressure.', difficulty: 3, time: 2 },
+  { id: 'dwm_r3', game: 'Dragon Warrior Monsters', name: 'Teto\'s Window: Hatch Blizzardy', desc: 'Win E-Class and breed with Teto during his limited window to hatch a Blizzardy.', difficulty: 3, time: 4 },
+  { id: 'dwm_r4', game: 'Dragon Warrior Monsters', name: 'Mick\'s Window: Hatch Phoenix', desc: 'Breed with Mick\'s FlyGuy during his E-Class window. Requires Bird family at Level 10+.', difficulty: 3, time: 4 },
+  { id: 'dwm_r5', game: 'Dragon Warrior Monsters', name: 'Plus 2 Monster', desc: 'Breed a Plus 2 monster (two complete breed cycles). Gender management is critical.', difficulty: 3, time: 4 },
+  { id: 'dwm_r6', game: 'Dragon Warrior Monsters', name: 'Win D-Class Arena', desc: 'Full early-game progression: all gates, G through D-Class. Natural ceiling for 4-hour window.', difficulty: 3, time: 5 },
+  { id: 'dwm_r7', game: 'Dragon Warrior Monsters', name: 'All-Bred E-Class', desc: 'Win E-Class with all 3 party slots filled by bred offspring. Most planning-intensive task.', difficulty: 4, time: 5 },
+
+  // ===== FROM PROJECT: Dragon Warrior Monsters 2 Racing Tasks =====
+  { id: 'dwm2_r1', game: 'Dragon Warrior Monsters 2', name: 'Desert World Complete', desc: 'Retrieve TidalBell and return to GreatLog. Defeat Beavern and CurseLamp (both auto-join).', difficulty: 2, time: 3 },
+  { id: 'dwm2_r2', game: 'Dragon Warrior Monsters 2', name: 'Three Auto-Joins Team', desc: 'Have Beavern, CurseLamp, and HoodSquid all active in party simultaneously.', difficulty: 2, time: 4 },
+  { id: 'dwm2_r3', game: 'Dragon Warrior Monsters 2', name: 'Defeat HoodSquid', desc: 'Progress into Sea World and defeat HoodSquid. First legitimately demanding fight with status effects.', difficulty: 3, time: 3 },
+  { id: 'dwm2_r4', game: 'Dragon Warrior Monsters 2', name: 'Hidden Ice Key', desc: 'Obtain the secret Ice Key by giving ArmyAnt to the Desert World shopkeeper. Pure knowledge gate.', difficulty: 3, time: 4 },
+  { id: 'dwm2_r5', game: 'Dragon Warrior Monsters 2', name: '5 Tiny Medals', desc: 'Collect 5 Tiny Medals from Desert and Sea World. Fixed world layouts make this a routing task.', difficulty: 3, time: 4 },
+  { id: 'dwm2_r6', game: 'Dragon Warrior Monsters 2', name: 'No-Wipe Sea World', desc: 'Complete Sea World without any party wipes. CaptDead + BoneSlave is punishing.', difficulty: 4, time: 5 },
+  { id: 'dwm2_r7', game: 'Dragon Warrior Monsters 2', name: 'Armorpede Breed', desc: 'Breed Armorpede during the time-limited NPC window (after Sea World, before Ice World).', difficulty: 3, time: 5 },
+
+  // ===== FROM PROJECT: The Witcher 3 Racing Tasks =====
+  { id: 'tw3_r1', game: 'The Witcher 3', name: 'Slay the Griffin', desc: 'Complete Prologue through Griffin contract. Use Aard to stagger, crossbow bolts to force landing.', difficulty: 2, time: 2 },
+  { id: 'tw3_r2', game: 'The Witcher 3', name: 'White Orchard Sweep', desc: 'Leave White Orchard with all 6 Places of Power AND Devil by the Well contract completed.', difficulty: 2, time: 3 },
+  { id: 'tw3_r3', game: 'The Witcher 3', name: 'Velen Arrival', desc: 'Reach Velen and complete "The Nilfgaardian Connection" to unlock main Velen questlines.', difficulty: 2, time: 3 },
+  { id: 'tw3_r4', game: 'The Witcher 3', name: 'Bloody Baron Introduction', desc: 'Complete "The Nilfgaardian Connection" and begin "Family Matters" questline in Crow\'s Perch.', difficulty: 2, time: 4 },
+  { id: 'tw3_r5', game: 'The Witcher 3', name: 'Family Matters Resolved', desc: 'Complete the full "Family Matters" quest through to Baron\'s final fate. Major story branch.', difficulty: 3, time: 5 },
+
+  // ===== FROM PROJECT: OSRS Racing Tasks =====
+  { id: 'osrs_r1', game: 'OSRS', name: 'Quest Starter (15 QP)', desc: 'Complete beginner quests to reach 15 Quest Points. Cook\'s Assistant, Sheep Shearer, Restless Ghost, etc.', difficulty: 1, time: 2 },
+  { id: 'osrs_r2', game: 'OSRS', name: 'Combat Level 25', desc: 'Train combat stats to reach total combat level 25. Chickens → cows → hill giants progression.', difficulty: 2, time: 2 },
+  { id: 'osrs_r3', game: 'OSRS', name: 'Vampire Slayer Complete', desc: 'Complete Vampire Slayer quest. Defeat Count Draynor in his coffin. Death risk makes this meaningful.', difficulty: 2, time: 2 },
+  { id: 'osrs_r4', game: 'OSRS', name: 'Skill Specialist (25/25/25)', desc: 'Reach level 25 in three different non-combat skills. Woodcutting, Fishing, Mining recommended.', difficulty: 2, time: 4 },
+  { id: 'osrs_r5', game: 'OSRS', name: 'Dragon Slayer Prep (32 QP)', desc: 'Complete prerequisite quests to unlock Dragon Slayer I. Reach 32 Quest Points and 40 Combat.', difficulty: 3, time: 5 },
+  { id: 'osrs_r6', game: 'OSRS', name: '10K Gold Stack', desc: 'Accumulate 10,000 gold in inventory. Tests early money-making knowledge. Other players may contest spots.', difficulty: 3, time: 3 },
+  { id: 'osrs_r7', game: 'OSRS', name: 'Full Mithril Set', desc: 'Obtain complete Mithril armor set (helm, plate, legs, shield, weapon). Smithing or purchasing.', difficulty: 2, time: 3 },
+
+  // ===== FROM VALIDATED FILE: Hollow Knight =====
+  { id: 'hk1', game: 'Hollow Knight', name: 'The Mothwing Cloak', desc: 'Navigate through Forgotten Crossroads, defeat False Knight, reach Greenpath, defeat Hornet for dash ability.', difficulty: 3, time: 3 },
+  { id: 'hk2', game: 'Hollow Knight', name: 'City of Tears', desc: 'Progress until you reach City of Tears. Requires Mothwing Cloak, navigating Fungal Wastes, finding City Crest.', difficulty: 3, time: 4 },
+  { id: 'hk3', game: 'Hollow Knight', name: 'Grub Rescuer (8 Grubs)', desc: 'Rescue 8 Grubs and return them to the Grubfather in Forgotten Crossroads.', difficulty: 2, time: 3 },
+  { id: 'hk4', game: 'Hollow Knight', name: 'The Mantis Lords', desc: 'Defeat the Mantis Lords in Mantis Village. Requires Mothwing Cloak. Challenging early-game fight.', difficulty: 4, time: 4 },
+  { id: 'hk5', game: 'Hollow Knight', name: 'Charm Collector (5 Charms)', desc: 'Obtain 5 different Charms: Wayward Compass, Gathering Swarm, Soul Catcher, Stalwart Shell, Fury of the Fallen.', difficulty: 2, time: 2 },
+
+  // ===== FROM VALIDATED FILE: Hades =====
+  { id: 'ha1', game: 'Hades', name: 'Reach the Surface', desc: 'Complete full escape attempt: clear Tartarus, Asphodel, Elysium, reach Temple of Styx. Don\'t need to defeat Hades.', difficulty: 3, time: 3 },
+  { id: 'ha2', game: 'Hades', name: 'Unlock All Six Weapons', desc: 'Earn Chthonic Keys and unlock all 6 Infernal Arms. Total: 24 keys needed.', difficulty: 2, time: 4 },
+  { id: 'ha3', game: 'Hades', name: 'Keepsake Collection (6)', desc: 'Gift Nectar to 6 different characters to unlock their Keepsakes. Equip and use each at least once.', difficulty: 2, time: 3 },
+  { id: 'ha4', game: 'Hades', name: 'First Escape', desc: 'Successfully defeat Hades in Temple of Styx and escape the Underworld for the first time.', difficulty: 4, time: 5 },
+  { id: 'ha5', game: 'Hades', name: 'Mirror Upgrades (10)', desc: 'Spend Darkness at Mirror of Night to unlock at least 10 different upgrade tiers.', difficulty: 2, time: 3 },
+
+  // ===== FROM VALIDATED FILE: Minecraft =====
+  { id: 'mc1', game: 'Minecraft', name: 'Iron Age', desc: 'Build shelter, survive first night, craft complete iron tools and iron chestplate + helmet.', difficulty: 2, time: 2 },
+  { id: 'mc2', game: 'Minecraft', name: 'Nether Bound', desc: 'Construct Nether Portal (10 obsidian, flint and steel) and enter Nether dimension.', difficulty: 3, time: 3 },
+  { id: 'mc3', game: 'Minecraft', name: 'Diamond Miner', desc: 'Obtain at least 11 diamonds (full tool set). Mine at Y-level -59 to -64 in deepslate layer.', difficulty: 3, time: 3 },
+  { id: 'mc4', game: 'Minecraft', name: 'Enchantment Table', desc: 'Craft Enchantment Table with at least 9 bookshelves surrounding it. Enchant one item.', difficulty: 3, time: 4 },
+  { id: 'mc5', game: 'Minecraft', name: 'Village Trader', desc: 'Locate village, complete at least 3 trades with villagers, unlock second-tier trades.', difficulty: 2, time: 2 },
+
+  // ===== FROM VALIDATED FILE: Portal 2 =====
+  { id: 'p21', game: 'Portal 2', name: 'Chapters 1-3 Complete', desc: 'Complete first three chapters: wake up, meet Wheatley, reawaken GLaDOS, complete initial test chambers.', difficulty: 2, time: 2 },
+  { id: 'p22', game: 'Portal 2', name: 'Old Aperture', desc: 'Progress until you fall into Old Aperture (Chapter 6). Hear Cave Johnson\'s first audio logs.', difficulty: 2, time: 4 },
+  { id: 'p23', game: 'Portal 2', name: 'Co-op Course 1', desc: 'With a partner, complete all test chambers in Course 1: Team Building. Learn dual-portal coordination.', difficulty: 3, time: 2 },
+  { id: 'p24', game: 'Portal 2', name: 'Co-op Courses 1-3', desc: 'With partner, complete first three co-op courses: Team Building, Mass and Velocity, Hard Light Surfaces.', difficulty: 3, time: 4 },
+
+  // ===== FROM VALIDATED FILE: Skyrim =====
+  { id: 'sk1', game: 'Skyrim', name: 'Dragonborn Awakens', desc: 'Complete main quest through "Dragon Rising": escape Helgen, get Dragonstone, slay dragon at Western Watchtower.', difficulty: 2, time: 3 },
+  { id: 'sk2', game: 'Skyrim', name: 'Standing Stones (5)', desc: 'Discover and activate 5 of Skyrim\'s 13 Standing Stones. Guardian Stones near Riverwood.', difficulty: 1, time: 2 },
+  { id: 'sk3', game: 'Skyrim', name: 'Join the Companions', desc: 'Join Companions in Jorrvaskr. Complete "Take Up Arms" and first assigned job.', difficulty: 2, time: 2 },
+  { id: 'sk4', game: 'Skyrim', name: 'Dragon Priest Krosis', desc: 'Locate Shearpoint and defeat Dragon Priest Krosis. Claim his mask. Dragon also guards location.', difficulty: 4, time: 3 },
+  { id: 'sk5', game: 'Skyrim', name: 'Thieves Guild Initiate', desc: 'Find Brynjolf in Riften marketplace. Complete "A Chance Arrangement" and "Taking Care of Business."', difficulty: 2, time: 2 },
+
+  // ===== FROM VALIDATED FILE: Terraria =====
+  { id: 'te1', game: 'Terraria', name: 'Eye of Cthulhu', desc: 'Prepare and defeat Eye of Cthulhu. Requirements: 200+ HP, 10+ defense, arena with platforms.', difficulty: 3, time: 3 },
+  { id: 'te2', game: 'Terraria', name: 'Corruption/Crimson Boss', desc: 'Defeat Eater of Worlds or Brain of Cthulhu. Break 3 Shadow Orbs or Crimson Hearts to trigger.', difficulty: 3, time: 3 },
+  { id: 'te3', game: 'Terraria', name: 'NPC Housing (5)', desc: 'Build valid housing for 5 NPCs. Each room needs light, comfort item, flat surface, walls.', difficulty: 2, time: 2 },
+  { id: 'te4', game: 'Terraria', name: 'Queen Bee', desc: 'Locate Bee Hive in Underground Jungle, destroy Larva, defeat Queen Bee.', difficulty: 4, time: 4 },
+  { id: 'te5', game: 'Terraria', name: 'Full Pre-Hardmode Ore Set', desc: 'Mine and craft complete Gold or Platinum armor set. Requires ~60+ ore from cavern depth.', difficulty: 2, time: 2 },
+
+  // ===== FROM VALIDATED FILE: Tears of the Kingdom =====
+  { id: 'tk1', game: 'Tears of the Kingdom', name: 'Great Sky Island Graduate', desc: 'Complete tutorial: obtain all four abilities, complete Temple of Time, paraglide to Hyrule.', difficulty: 2, time: 2 },
+  { id: 'tk2', game: 'Tears of the Kingdom', name: 'First Regional Phenomenon', desc: 'Complete any Temple questline. Recommended: Wind Temple with Tulin.', difficulty: 3, time: 4 },
+  { id: 'tk3', game: 'Tears of the Kingdom', name: 'Shrine Seeker (15)', desc: 'Complete 15 Shrines. Provides enough Lights of Blessing for 3 upgrades.', difficulty: 2, time: 3 },
+  { id: 'tk4', game: 'Tears of the Kingdom', name: 'Lightroot Explorer (10)', desc: 'Activate 10 Lightroots in the Depths. Requires gloom resistance or careful navigation.', difficulty: 2, time: 3 },
+  { id: 'tk5', game: 'Tears of the Kingdom', name: 'Dragon\'s Tears (4)', desc: 'Locate 4 Geoglyph locations and view their Dragon\'s Tear memories.', difficulty: 2, time: 2 },
+
+  // ===== FROM VALIDATED FILE: Pokémon S/V =====
+  { id: 'pk1', game: 'Pokémon Scarlet/Violet', name: 'First Gym Badge', desc: 'Defeat any Gym Leader. Recommended: Cortondo Gym (Bug-type, Katy).', difficulty: 2, time: 2 },
+  { id: 'pk2', game: 'Pokémon Scarlet/Violet', name: 'First Titan', desc: 'Defeat any Titan Pokémon. Recommended: Stony Cliff Titan (Klawf). Gain dash ability.', difficulty: 2, time: 2 },
+  { id: 'pk3', game: 'Pokémon Scarlet/Violet', name: 'First Team Star Base', desc: 'Conquer any Team Star base. Recommended: Segin Squad (Dark-type, Giacomo).', difficulty: 2, time: 2 },
+  { id: 'pk4', game: 'Pokémon Scarlet/Violet', name: 'Pokédex Progress (50)', desc: 'Catch or register 50 different Pokémon species in Paldea Pokédex.', difficulty: 2, time: 3 },
+
+  // ===== FROM VALIDATED FILE: Fire Emblem Three Houses =====
+  { id: 'fe1', game: 'Fire Emblem: Three Houses', name: 'Chapter 3 Complete', desc: 'Choose your house, meet students, complete Chapter 3\'s battle. Learn all systems.', difficulty: 2, time: 3 },
+  { id: 'fe2', game: 'Fire Emblem: Three Houses', name: 'Support Network (5 C-Ranks)', desc: 'Achieve C-rank support with 5 characters. Use meals, gifts, and activities.', difficulty: 2, time: 3 },
+  { id: 'fe3', game: 'Fire Emblem: Three Houses', name: 'Class Mastery', desc: 'Certify 3 students into Intermediate classes and master one class ability.', difficulty: 3, time: 4 },
+  { id: 'fe4', game: 'Fire Emblem: Three Houses', name: 'Perfect Battle', desc: 'Complete any story battle without any unit reaching 0 HP. Divine Pulse allowed.', difficulty: 3, time: 2 },
+
+  // ===== FROM VALIDATED FILE: Halo Infinite =====
+  { id: 'hi1', game: 'Halo Infinite', name: 'Zeta Halo Touchdown', desc: 'Complete first 3 campaign missions, reach Zeta Halo surface, unlock open-world exploration.', difficulty: 2, time: 2 },
+  { id: 'hi2', game: 'Halo Infinite', name: 'FOB Liberator (5)', desc: 'Capture 5 Forward Operating Bases scattered across Zeta Halo\'s open world.', difficulty: 2, time: 2 },
+  { id: 'hi3', game: 'Halo Infinite', name: 'High Value Target (3)', desc: 'Hunt and defeat 3 High Value Targets with unique weapon drops.', difficulty: 3, time: 3 },
+  { id: 'hi4', game: 'Halo Infinite', name: 'Multiplayer Mode Sampler', desc: 'Complete 1 match in Quick Play (4v4), Big Team Battle (12v12), and any Featured mode.', difficulty: 2, time: 2 },
+
+  // ===== FROM VALIDATED FILE: Animal Crossing =====
+  { id: 'ac1', game: 'Animal Crossing: New Horizons', name: 'Island Established', desc: 'Complete initial setup, craft first tools, pay off 5,000 Nook Miles debt, upgrade to house.', difficulty: 1, time: 2 },
+  { id: 'ac2', game: 'Animal Crossing: New Horizons', name: 'Museum Founded', desc: 'Donate 5 creatures to Tom Nook, then 15 more to Blathers to trigger museum construction.', difficulty: 2, time: 3 },
+  { id: 'ac3', game: 'Animal Crossing: New Horizons', name: 'Island Expansion', desc: 'Place plots for 3 new villagers and complete furniture crafting requirements. May require time travel.', difficulty: 2, time: 4 },
+  { id: 'ac4', game: 'Animal Crossing: New Horizons', name: 'Nook Miles Goals (20)', desc: 'Complete 20 different Nook Miles achievements.', difficulty: 1, time: 3 },
+
+  // ===== FROM VALIDATED FILE: Diablo IV =====
+  { id: 'di1', game: 'Diablo IV', name: 'Prologue Complete', desc: 'Create character, complete Prologue in Fractured Peaks, reach Kyovashad.', difficulty: 2, time: 2 },
+  { id: 'di2', game: 'Diablo IV', name: 'Act I Complete', desc: 'Finish all main quests in Act I. Reach approximately level 15-20.', difficulty: 3, time: 4 },
+  { id: 'di3', game: 'Diablo IV', name: 'Dungeon Delver (5)', desc: 'Complete 5 different dungeons. Each awards a Legendary Aspect.', difficulty: 2, time: 2 },
+  { id: 'di4', game: 'Diablo IV', name: 'Stronghold Conquered (2)', desc: 'Clear 2 Strongholds: Nostrava and Kor Dragan are accessible early.', difficulty: 3, time: 3 },
+
+  // ===== FROM VALIDATED FILE: Fallout 4 =====
+  { id: 'fo1', game: 'Fallout 4', name: 'Sole Survivor', desc: 'Complete prologue, emerge from Vault 111, establish basic settlement in Sanctuary Hills.', difficulty: 2, time: 2 },
+  { id: 'fo2', game: 'Fallout 4', name: 'Concord Liberation', desc: 'Rescue Preston Garvey, acquire Power Armor, defeat the Deathclaw.', difficulty: 3, time: 2 },
+  { id: 'fo3', game: 'Fallout 4', name: 'Diamond City', desc: 'Reach Diamond City, speak with Piper, meet Mayor McDonough. Unlock market and clinic.', difficulty: 2, time: 2 },
+  { id: 'fo4', game: 'Fallout 4', name: 'Faction Introduction', desc: 'Meet representatives of 2 of the 4 main factions: Minutemen, Brotherhood, Railroad, or Institute.', difficulty: 2, time: 3 },
+
+  // ===== FROM VALIDATED FILE: Age of Mythology =====
+  { id: 'am1', game: 'Age of Mythology', name: 'Fall of the Trident (1-5)', desc: 'Complete first 5 missions of Greek campaign. Learn basic mechanics, reach siege of Troy.', difficulty: 2, time: 3 },
+  { id: 'am2', game: 'Age of Mythology', name: 'Skirmish Victory', desc: 'Win 1v1 skirmish against Standard AI. Any civilization and god.', difficulty: 3, time: 2 },
+  { id: 'am3', game: 'Age of Mythology', name: 'Civilization Sampler', desc: 'Win skirmish matches using 3 different civilizations: Greek, Egyptian, Norse.', difficulty: 3, time: 4 },
+  { id: 'am4', game: 'Age of Mythology', name: 'Myth Unit Master', desc: 'Reach Heroic Age and train at least 5 different myth units in any skirmish.', difficulty: 2, time: 2 },
+
+  // ===== FROM VALIDATED FILE: Catan =====
+  { id: 'ca1', game: 'Catan', name: 'First Victory', desc: 'Win full game against 2-3 AI opponents by reaching 10 victory points.', difficulty: 3, time: 2 },
+  { id: 'ca2', game: 'Catan', name: 'Longest Road', desc: 'Build continuous road of 5+ segments to claim Longest Road. Maintain to game end.', difficulty: 2, time: 2 },
+  { id: 'ca3', game: 'Catan', name: 'Largest Army', desc: 'Play at least 3 Knight cards to claim Largest Army (2 VP).', difficulty: 2, time: 2 },
+  { id: 'ca4', game: 'Catan', name: 'Port Strategy', desc: 'Win a game with settlements on at least 2 different port hexes.', difficulty: 3, time: 2 },
+
+  // ===== FROM VALIDATED FILE: Chess =====
+  { id: 'ch2', game: 'Chess', name: 'Opening Knowledge', desc: 'Learn one opening system and execute first 5-7 moves correctly in 5 games.', difficulty: 2, time: 2 },
+  { id: 'ch3', game: 'Chess', name: 'Tactics Trainer (25)', desc: 'Complete 25 tactical puzzles: forks, pins, skewers, discovered attacks.', difficulty: 2, time: 2 },
+  { id: 'ch4', game: 'Chess', name: 'Rated Journey (10)', desc: 'Play 10 rated games on any online platform. Goal is completion and learning.', difficulty: 2, time: 3 },
+
+  // ===== FROM VALIDATED FILE: Dig Dug =====
+  { id: 'dd1', game: 'Dig Dug', name: 'Round 5 Survivor', desc: 'Starting from Round 1, survive until you complete Round 5. Learn enemy patterns.', difficulty: 3, time: 1 },
+  { id: 'dd2', game: 'Dig Dug', name: 'Rock Crusher (5)', desc: 'Kill at least 5 enemies using falling rocks. Position enemies beneath rocks.', difficulty: 3, time: 1 },
+  { id: 'dd3', game: 'Dig Dug', name: 'Score Challenge (25,000)', desc: 'Achieve 25,000 points in a single session. Requires reaching Round 7-9.', difficulty: 4, time: 1 },
+  { id: 'dd4', game: 'Dig Dug', name: 'Round 10', desc: 'Survive to Round 10. Enemy speed and aggression increase significantly.', difficulty: 4, time: 1 },
+
+  // ===== FROM VALIDATED FILE: Sonic =====
+  { id: 'so2', game: 'Sonic the Hedgehog', name: 'Marble Zone Clear', desc: 'Complete all 3 acts of Marble Zone. Slower platforming with lava hazards.', difficulty: 3, time: 1 },
+  { id: 'so3', game: 'Sonic the Hedgehog', name: 'Chaos Emerald (1)', desc: 'Collect 1 Chaos Emerald via Special Stage. Finish any act with 50+ rings.', difficulty: 3, time: 2 },
+  { id: 'so4', game: 'Sonic the Hedgehog', name: 'Labyrinth Conquered', desc: 'Complete all 3 acts of Labyrinth Zone. Master air bubble timing.', difficulty: 4, time: 2 },
+
+  // ===== FROM VALIDATED FILE: The Sims 4 =====
+  { id: 'si1', game: 'The Sims 4', name: 'Life Established', desc: 'Create a Sim, move into a lot, complete first tier of any Aspiration.', difficulty: 1, time: 2 },
+  { id: 'si2', game: 'The Sims 4', name: 'Career Climber', desc: 'Get a job, attend work for 3 in-game days, earn first promotion.', difficulty: 2, time: 2 },
+  { id: 'si3', game: 'The Sims 4', name: 'Social Butterfly', desc: 'Form Good Friend with 2 Sims and Romantic Interest with 1 Sim.', difficulty: 2, time: 3 },
+  { id: 'si4', game: 'The Sims 4', name: 'Homeowner', desc: 'Earn and spend §15,000 on home improvements. Build/buy 3+ functional objects.', difficulty: 2, time: 4 },
+
+  // ===== FROM VALIDATED FILE: Monkey Island =====
+  { id: 'mi2', game: 'Monkey Island', name: 'Insult Sword Fighting', desc: 'Defeat the Sword Master. Learn 8+ insults and their correct responses.', difficulty: 3, time: 2 },
+  { id: 'mi3', game: 'Monkey Island', name: 'Two Trials Complete', desc: 'Complete 2 of 3 trials: Sword Fighting, Thievery, or Treasure Hunting.', difficulty: 3, time: 3 },
+  { id: 'mi4', game: 'Monkey Island', name: 'Part One Complete', desc: 'Complete all three trials, witness kidnapping, recruit crew, acquire ship.', difficulty: 3, time: 4 },
+
+  // ===== FROM VALIDATED FILE: ToonTown =====
+  { id: 'tt2', game: 'ToonTown Rewritten', name: 'First Gag Track Maxed', desc: 'Train Throw or Squirt to Level 6 maximum. Defeat Cogs and complete ToonTasks.', difficulty: 2, time: 4 },
+  { id: 'tt3', game: 'ToonTown Rewritten', name: 'Laff Boost (25)', desc: 'Increase your Laff from 15 to 25 through ToonTasks, fishing, gardening.', difficulty: 2, time: 3 },
+  { id: 'tt4', game: 'ToonTown Rewritten', name: 'Cog Building Victory', desc: 'Complete a 3+ story Cog Building with a group.', difficulty: 3, time: 2 },
+
+  // ===== FROM VALIDATED FILE: PEAK =====
+  { id: 'pe2', game: 'PEAK', name: 'Three Peaks', desc: 'Successfully summit 3 different mountains with unique environmental challenges.', difficulty: 3, time: 3 },
+  { id: 'pe3', game: 'PEAK', name: 'Efficient Climber', desc: 'Complete any mountain with 50%+ stamina remaining at summit.', difficulty: 3, time: 2 },
+  { id: 'pe4', game: 'PEAK', name: 'Collectible Hunter (8)', desc: 'Find 8 hidden collectibles on difficult ledges or alternate routes.', difficulty: 3, time: 3 },
+
+  // ===== FROM VALIDATED FILE: Megabonk =====
+  { id: 'mb2', game: 'Megabonk', name: 'Three Boss Streak', desc: 'Defeat 3 bosses in sequence without using a continue.', difficulty: 3, time: 2 },
+  { id: 'mb3', game: 'Megabonk', name: 'Perfect Phase', desc: 'Complete any boss fight taking no damage during at least one full phase.', difficulty: 4, time: 2 },
+  { id: 'mb4', game: 'Megabonk', name: 'Halfway Point', desc: 'Defeat the mid-game checkpoint boss (boss 4-5).', difficulty: 4, time: 4 },
+  // ===== FROM PROJECT: Pokémon Series, Stardew Valley, WoW Racing Tasks (added 2026-12-09) =====
+  { id: "pkx_r1", game: "Pok\u00e9mon (Any Gen 1-4/9)", name: "Four Badge Sprint", desc: "Obtain your 4th Gym Badge. Gen 2/3 fastest (~55-85 min), Gen 4 slowest. Pick a starter with type advantage vs early gyms.", difficulty: 2, time: 2 },
+  { id: "pkx_r2", game: "Pok\u00e9mon (Any Gen 1-4/9)", name: "Fifth Badge", desc: "Obtain your 5th Gym Badge. Gen 2 Chuck (~100 min), Gen 4 Fantina (~150 min). Gen 9: pick the 5 easiest gyms.", difficulty: 2, time: 3 },
+  { id: "pkx_r3", game: "Pok\u00e9mon (Any Gen 1-4/9)", name: "Surf Pioneer", desc: "Use Surf (or Gen 9 swimming) on water in the overworld. Using it counts, not just getting the HM. Gen 2 fastest, Gen 1 slowest.", difficulty: 2, time: 3 },
+  { id: "pkx_r4", game: "Pok\u00e9mon (Any Gen 1-4/9)", name: "Fully Evolved Starter", desc: "Starter reaches its final evolution (animation plays). Lv 30-36 depending on species; party EXP Share gens are faster.", difficulty: 2, time: 3 },
+  { id: "pkx_r5", game: "Pok\u00e9mon (Any Gen 1-4/9)", name: "Pok\u00e9dex Fifty", desc: "Pok\u00e9dex shows 50 unique species registered. Gen 9 fastest; Gen 1 slowest. Fishing rods add easy catches.", difficulty: 2, time: 2 },
+  { id: "pkx_r6", game: "Pok\u00e9mon (Any Gen 1-4/9)", name: "Evil Team HQ Cleared", desc: "Clear the evil team HQ and beat its boss: Silph Co. (Gen 1), Radio Tower (Gen 2), Lilycove Hideout (Gen 3), Galactic HQ (Gen 4). Gen 9: final Team Star base.", difficulty: 3, time: 3 },
+  { id: "pkx_r7", game: "Pok\u00e9mon (Any Gen 1-4/9)", name: "All Eight Badges", desc: "Obtain your 8th Gym Badge. Gen 2/3 fastest (~170-180 min). Gen 4 exceeds the 4-hour cap; not recommended in Gen 4.", difficulty: 3, time: 4 },
+  { id: "pk1_r1", game: "Pok\u00e9mon Red/Blue/Yellow", name: "Pok\u00e9mon Tower Exorcism", desc: "Get the Silph Scope from the Rocket Hideout, clear Pok\u00e9mon Tower, and receive the Pok\u00e9 Flute from Mr. Fuji. Know the warp panel maze.", difficulty: 2, time: 3 },
+  { id: "pk1_r2", game: "Pok\u00e9mon Red/Blue/Yellow", name: "Silph Co. Siege", desc: "Defeat Giovanni at Silph Co. and get the Master Ball. Card Key on 5F, warp 3F-7F-11F, skip optional floors.", difficulty: 3, time: 4 },
+  { id: "pk2_r1", game: "Pok\u00e9mon Gold/Silver/Crystal", name: "Whitney's Wall", desc: "Get the Plain Badge from Whitney. Miltank Rollout causes real resets; trade for Machop or use Geodude/female Pok\u00e9mon.", difficulty: 3, time: 2 },
+  { id: "pk2_r2", game: "Pok\u00e9mon Gold/Silver/Crystal", name: "Radio Tower Siege", desc: "Rescue the Radio Tower Director and expel Team Rocket from Goldenrod. Needs Badge 7 and the Mahogany hideout first.", difficulty: 3, time: 3 },
+  { id: "pk3_r1", game: "Pok\u00e9mon Ruby/Sapphire/Emerald", name: "Norman's Approval", desc: "Get the Balance Badge from Norman (Badge 5). Exploit Slaking Truant with Protect stalling.", difficulty: 3, time: 2 },
+  { id: "pk3_r2", game: "Pok\u00e9mon Ruby/Sapphire/Emerald", name: "Weather Crisis", desc: "Resolve the legendary weather crisis at Sootopolis (Emerald: summon Rayquaza at Sky Pillar). Know the Surf/Dive routes.", difficulty: 3, time: 4 },
+  { id: "pk4_r1", game: "Pok\u00e9mon Diamond/Pearl/Platinum", name: "Sinnoh Surf", desc: "Get the Relic Badge from Fantina so Surf is usable. Ghost-type counters needed; Chimchar strongly recommended.", difficulty: 3, time: 3 },
+  { id: "pk4_r2", game: "Pok\u00e9mon Diamond/Pearl/Platinum", name: "Galactic Endgame", desc: "Defeat Cyrus at Galactic HQ and get the Master Ball. Lake Valor/Verity events first. Upper end of the 4-hour window.", difficulty: 3, time: 4 },
+  { id: "pk9_r1", game: "Pok\u00e9mon Scarlet/Violet", name: "Titan Slayer", desc: "Defeat all 5 Titans (Path of Legends complete). Suggested order: Klawf, Bombirdier, Orthworm, Great Tusk/Iron Treads, Dondozo.", difficulty: 3, time: 3 },
+  { id: "pk9_r2", game: "Pok\u00e9mon Scarlet/Violet", name: "Starfall Sweep", desc: "Clear all 5 Team Star bases. Suggested order: Giacomo, Mela, Atticus, Ortega, Eri.", difficulty: 3, time: 3 },
+  { id: "sv_r1", game: "Stardew Valley", name: "Into the Depths", desc: "Step onto Mines Floor 40. Fish days 2-4 for income, bring food, sleep through bad luck days.", difficulty: 2, time: 2 },
+  { id: "sv_r2", game: "Stardew Valley", name: "Reel 'Em In", desc: "Collections tab shows 15 unique fish. Hit ocean, river, lake and pond; rain unlocks Catfish/Eel. Crab Pot fish do not count.", difficulty: 2, time: 2 },
+  { id: "sv_r3", game: "Stardew Valley", name: "Deep Delve", desc: "Step onto Mines Floor 80. Get a better pickaxe and weapon first; bombs speed up floors a lot.", difficulty: 3, time: 3 },
+  { id: "sv_r4", game: "Stardew Valley", name: "Cowpoke", desc: "\"Cowpoke\" achievement pops (50,000g total earnings). Fishing-heavy vs farming-heavy is the key routing call.", difficulty: 2, time: 3 },
+  { id: "sv_r5", game: "Stardew Valley", name: "The Bottom", desc: "\"The Bottom\" achievement pops at Mines Floor 120 (Skull Key). Gold Pickaxe recommended before floor 90.", difficulty: 3, time: 4 },
+  { id: "sv_r6", game: "Stardew Valley", name: "Master Caster", desc: "Reach Fishing Level 10. Target hard fish for XP; Iridium Rod + Trap Bobber helps.", difficulty: 3, time: 3 },
+  { id: "sv_r7", game: "Stardew Valley", name: "Newlywed", desc: "Wedding cutscene plays. Needs 10 hearts, house upgrade, and Mermaid's Pendant (rainy day). Leah, Shane and Penny are fastest.", difficulty: 3, time: 4 },
+  { id: "sv_r8", game: "Stardew Valley", name: "Steel Yourself", desc: "Pick up the Steel Pickaxe from Clint. Two upgrades back to back; use the 2-day waits for fishing/farming.", difficulty: 3, time: 3 },
+  { id: "wow_r1", game: "World of Warcraft", name: "First Steps in Azeroth", desc: "Reach Level 20 on a fresh character. Exile's Reach, then WoD Chromie Time.", difficulty: 1, time: 2 },
+  { id: "wow_r2", game: "World of Warcraft", name: "Mounted and Dangerous", desc: "Reach Level 30 AND learn Journeyman Riding. Bonus objectives are the fastest XP here.", difficulty: 2, time: 3 },
+  { id: "wow_r3", game: "World of Warcraft", name: "Dungeon Delver", desc: "Complete 5 unique dungeons via Dungeon Finder. Tanks and healers have a big queue advantage.", difficulty: 2, time: 3 },
+  { id: "wow_r4", game: "World of Warcraft", name: "The Draenor Campaign", desc: "Finish the WoD intro and establish your Garrison (Garrison hearthstone in bags).", difficulty: 2, time: 2 },
+  { id: "wow_r5", game: "World of Warcraft", name: "The Gold Rush", desc: "Reach 500 gold. Vendor everything; gathering professions boost income.", difficulty: 2, time: 3 },
+  { id: "wow_r6", game: "World of Warcraft", name: "Halfway There", desc: "Reach Level 50 on a fresh character. Plan the 45-50 push.", difficulty: 2, time: 4 },
+  { id: "wow_r7", game: "World of Warcraft", name: "Profession Pioneer", desc: "Learn two primary professions and reach 25 in both. Herbalism + Mining while questing is the classic combo.", difficulty: 2, time: 3 },
+];
+
+// BONUS CHALLENGES (D5/T5 - Marathon Mode)
+const BONUS_TASKS = [
+  { game: 'Dark Souls', name: 'Chaos Witch Quelaag (D5/T5)', desc: 'Ring both Bells from fresh save. Navigate Depths, survive Blighttown, defeat Quelaag.' },
+  { game: 'Super Mario 64', name: '120 Star Sprint', desc: 'Collect all 120 Stars, visit Yoshi on castle roof. ~4-5 hours at racing pace.' },
+  { game: 'Super Mario 64', name: '100-Coin Completionist', desc: 'Collect all 15 100-Coin Stars. Rainbow Ride and TTC are brutal.' },
+  { game: 'Tunic', name: 'The Pristine Path', desc: 'Defeat Siege Engine with zero deaths and zero stat upgrades. Ultimate mastery test.' },
+  { game: "Baldur's Gate 3", name: 'Speedforge', desc: 'Craft Adamantine item in under 2.5 hours real-time. Expert routing required.' },
+  { game: 'Dragon Warrior Monsters', name: 'Win Starry Night Tournament', desc: 'Full story clear. G through S classes, all gates. 8-14 hours from fresh save.' },
+  { game: 'Dragon Warrior Monsters 2', name: 'Defeat Mudou', desc: 'Reach and defeat Mudou in Sky World. 10-14 hours from fresh save.' },
+  { game: "Pok\u00e9mon (Any Gen 1-4/9)", name: "Champion Dethroned", desc: "Beat the Elite Four + Champion (credits roll). Gen 2/3 fastest (~210 min); Gen 4 runs 290+ min." },
+  { game: "Pok\u00e9mon (Any Gen 1-4/9)", name: "Pok\u00e9dex Century", desc: "Pok\u00e9dex shows 100 unique species. Gen 9 fastest." },
+  { game: "Pok\u00e9mon (Any Gen 1-4/9)", name: "Living Legend", desc: "Catch the box legendary (Gen 2-4, 9). Catch RNG; Gen 1 excluded." },
+  { game: "Pok\u00e9mon Red/Blue/Yellow", name: "Giovanni's Triple Threat", desc: "Beat Giovanni at the Rocket Hideout, Silph Co., and Viridian Gym (Earth Badge)." },
+  { game: "Pok\u00e9mon Gold/Silver/Crystal", name: "Mt. Silver Summit", desc: "Defeat Red atop Mt. Silver. All 16 badges required, ~350+ min." },
+  { game: "Pok\u00e9mon Ruby/Sapphire/Emerald", name: "Delta Episode (ORAS)", desc: "Defeat/catch Deoxys in space after the Elite Four." },
+  { game: "Pok\u00e9mon Diamond/Pearl/Platinum", name: "Distortion World (Platinum)", desc: "Catch or defeat Giratina in the Distortion World." },
+  { game: "Pok\u00e9mon Scarlet/Violet", name: "Area Zero Expedition", desc: "Defeat the AI Professor in Area Zero after all three storylines." },
+  { game: "Stardew Valley", name: "Community Restoration", desc: "Community Center completion cutscene. Year 1 possible with perfect routing; 3.5-5+ hours." },
+  { game: "Stardew Valley", name: "Floor 25 of Skull Cavern", desc: "Reach Skull Cavern floor 25 (Mr. Qi reward). Needs Skull Key + desert access." },
+  { game: "Stardew Valley", name: "Protector of the Valley", desc: "Complete all Monster Eradication Goals. 8+ hours of mine combat." },
+  { game: "Stardew Valley", name: "Fector's Challenge", desc: "Beat Journey of the Prairie King without dying." },
+  { game: "World of Warcraft", name: "Ready for Midnight", desc: "Reach Level 80 from fresh. 5-7 hours." },
+  { game: "World of Warcraft", name: "Max Level", desc: "Reach Level 90. 10-14 hours." },
+  { game: "World of Warcraft", name: "Dungeon Crawler", desc: "Clear all 8 Normal Midnight dungeons. ~16-18 hours from fresh." },
+  { game: "World of Warcraft", name: "Raid Ready", desc: "Kill Chimaerus in Dreamrift LFR. ~16-20 hours from fresh." },
+  { game: "World of Warcraft", name: "Eversong Liberator", desc: "Complete the Eversong Woods campaign. ~8-9 hours from fresh." },
+];
+
+// State
+let completed = new Set(['center']);
+let excludedGames = new Set();
+let boardTasks = [];
+
+// Get unique games
+function getUniqueGames() {
+  return [...new Set(ALL_TASKS.map(t => t.game))].sort();
+}
+
+// Shuffle array
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// Get colors for a game
+function getColors(game) {
+  return GAME_COLORS[game] || { bg: '#2a2a2a', accent: '#888888', text: '#ffffff' };
+}
+
+// Check for bingo
+function checkBingo() {
+  const grid = boardTasks.map((t, i) => i === 12 ? true : (t && completed.has(t.id)));
+  // Rows
+  for (let r = 0; r < 5; r++) {
+    if ([0,1,2,3,4].every(c => grid[r*5+c])) return true;
+  }
+  // Columns
+  for (let c = 0; c < 5; c++) {
+    if ([0,1,2,3,4].every(r => grid[r*5+c])) return true;
+  }
+  // Diagonals
+  if ([0,6,12,18,24].every(i => grid[i])) return true;
+  if ([4,8,12,16,20].every(i => grid[i])) return true;
+  return false;
+}
+
+// Generate board
+function regenerateBoard() {
+  const filtered = ALL_TASKS.filter(t => !excludedGames.has(t.game));
+  const pool = filtered.length >= 24 ? filtered : ALL_TASKS;
+  const selected = shuffle(pool).slice(0, 24);
+  boardTasks = [...selected.slice(0, 12), null, ...selected.slice(12)];
+  completed = new Set(['center']);
+  render();
+}
+
+// Toggle completion
+function toggleComplete(id, e) {
+  e.stopPropagation();
+  if (completed.has(id)) completed.delete(id);
+  else completed.add(id);
+  render();
+}
+
+// Show task modal
+function showModal(task) {
+  const colors = getColors(task.game);
+  document.getElementById('modalContent').innerHTML = `
+    <div class="modal-game" style="color: ${colors.accent}">${task.game}</div>
+    <div class="modal-name" style="color: ${colors.text}">${task.name}</div>
+    <div class="modal-desc" style="color: ${colors.text}">${task.desc}</div>
+    <div class="modal-stats">
+      <div>
+        <div class="modal-stat-label" style="color: ${colors.text}">Difficulty</div>
+        <div style="color: ${colors.accent}">${DIFF_ICONS[task.difficulty]}</div>
+      </div>
+      <div style="text-align: right">
+        <div class="modal-stat-label" style="color: ${colors.text}">Time</div>
+        <div style="color: ${colors.accent}">${TIME_LABELS[task.time]}</div>
+      </div>
+    </div>
+    <button class="btn btn-primary" style="width: 100%; background: ${colors.accent}; color: ${colors.bg}" onclick="closeModal()">Close</button>
+  `;
+  document.getElementById('modalContent').style.backgroundColor = colors.bg;
+  document.getElementById('modalContent').style.borderColor = colors.accent;
+  document.getElementById('modal').classList.remove('hidden');
+}
+
+function closeModal() {
+  document.getElementById('modal').classList.add('hidden');
+}
+
+// Toggle filters panel
+function toggleFilters() {
+  document.getElementById('filtersPanel').classList.toggle('hidden');
+}
+
+// Toggle game filter
+function toggleGameFilter(game) {
+  if (excludedGames.has(game)) excludedGames.delete(game);
+  else excludedGames.add(game);
+  renderFilters();
+}
+
+// Render filters
+function renderFilters() {
+  const games = getUniqueGames();
+  const activeCount = games.length - excludedGames.size;
+  document.getElementById('activeGameCount').textContent = activeCount;
+  document.getElementById('filterCount').textContent = excludedGames.size > 0 ? `(${excludedGames.size})` : '';
+  
+  document.getElementById('filterTags').innerHTML = games.map(game => {
+    const colors = getColors(game);
+    const excluded = excludedGames.has(game);
+    return `<span class="filter-tag ${excluded ? 'excluded' : ''}" 
+      style="background: ${excluded ? '' : colors.bg}; border-color: ${colors.accent}; color: ${excluded ? '' : colors.text}"
+      onclick="toggleGameFilter('${game.replace(/'/g, "\\'")}')">${game}</span>`;
+  }).join('');
+}
+
+// Render board
+function render() {
+  const grid = document.getElementById('bingoGrid');
+  grid.innerHTML = boardTasks.map((task, idx) => {
+    if (idx === 12) {
+      return `<div class="cell free-space">
+        <div class="free-space-content">
+          <div class="free-space-icon">🎮</div>
+          <div class="free-space-text">FREE SPACE</div>
+        </div>
+      </div>`;
+    }
+    if (!task) return '<div class="cell"></div>';
+    
+    const colors = getColors(task.game);
+    const isComplete = completed.has(task.id);
+    
+    return `<div class="cell ${isComplete ? 'completed' : ''}" 
+      style="background: ${colors.bg}; border-color: ${colors.accent}"
+      onclick="showModal(ALL_TASKS.find(t => t.id === '${task.id}'))">
+      <div>
+        <div class="cell-game" style="color: ${colors.accent}">${task.game}</div>
+        <div class="cell-name" style="color: ${colors.text}" onclick="toggleComplete('${task.id}', event)">${task.name}</div>
+      </div>
+      <div class="cell-meta">
+        <div class="cell-diff" style="color: ${colors.accent}">${DIFF_ICONS[task.difficulty]}</div>
+        <div class="cell-time" style="color: ${colors.text}">${TIME_LABELS[task.time]}</div>
+      </div>
+    </div>`;
+  }).join('');
+  
+  // Update stats
+  const completedCount = completed.size - 1;
+  document.getElementById('completedCount').textContent = completedCount;
+  
+  const hasBingo = checkBingo();
+  document.getElementById('bingoAlert').classList.toggle('hidden', !hasBingo);
+  
+  // Update counts
+  document.getElementById('taskCount').textContent = ALL_TASKS.length;
+  document.getElementById('gameCount').textContent = getUniqueGames().length;
+}
+
+// Render bonus tasks
+function renderBonusTasks() {
+  document.getElementById('bonusTasks').innerHTML = BONUS_TASKS.map(t => 
+    `<div class="bonus-task"><strong>${t.game}:</strong> ${t.name} — ${t.desc}</div>`
+  ).join('');
+}
+
+// Initialize
+renderFilters();
+regenerateBoard();
+renderBonusTasks();
+</script>
+</body>
+</html>
